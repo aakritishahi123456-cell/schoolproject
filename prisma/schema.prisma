@@ -1,0 +1,152 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model School {
+  id            String    @id @default(uuid())
+  name          String    @unique
+  address       String?
+  contactEmail  String?   @unique
+  contactPhone  String?   @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  classes       Class[]
+  teachers      Teacher[]
+  admins        SchoolAdmin[]
+  announcements Announcement[]
+}
+
+model SchoolAdmin {
+  id            String    @id @default(uuid())
+  firstName     String
+  lastName      String
+  whatsappNumber String    @unique
+  schoolId      String
+  school        School    @relation(fields: [schoolId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  announcements Announcement[]
+}
+
+model Teacher {
+  id            String    @id @default(uuid())
+  firstName     String
+  lastName      String
+  whatsappNumber String    @unique
+  schoolId       String
+  school        School    @relation(fields: [schoolId], references: [id])
+  classes       Class[]
+  messages      Message[]
+  attendance    Attendance[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Class {
+  id            String    @id @default(uuid())
+  name          String
+  schoolId      String
+  school        School    @relation(fields: [schoolId], references: [id])
+  teacherId     String
+  teacher       Teacher   @relation(fields: [teacherId], references: [id])
+  students      Student[]
+  messages      Message[]
+  attendance    Attendance[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([name, schoolId])
+}
+
+model Student {
+  id            String    @id @default(uuid())
+  firstName     String
+  lastName      String
+  rollNumber    String
+  classId       String
+  class         Class     @relation(fields: [classId], references: [id])
+  parentId      String? // Student might not have a parent registered yet
+  parent        Parent?   @relation(fields: [parentId], references: [id])
+  messages      Message[]
+  attendance    AttendanceRecord[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([rollNumber, classId])
+}
+
+model Parent {
+  id            String    @id @default(uuid())
+  firstName     String
+  lastName      String
+  whatsappNumber String    @unique
+  prefferedLanguage String @default("en") // 'en' for English, 'ne' for Nepali
+  students      Student[]
+  messages      Message[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Message {
+  id            String    @id @default(uuid())
+  type          String // e.g., 'daily_update', 'announcement', 'monthly_summary'
+  content       String // Original content from teacher or admin
+  parsedContent Json? // Structured parsed content
+  teacherId     String?
+  teacher       Teacher?  @relation(fields: [teacherId], references: [id])
+  classId       String?
+  class         Class?    @relation(fields: [classId], references: [id])
+  studentId     String?
+  student       Student?  @relation(fields: [studentId], references: [id])
+  parentId      String?
+  parent        Parent?   @relation(fields: [parentId], references: [id])
+  sentToNumbers String[] // Array of whatsapp numbers message was sent to
+  status        String    @default("pending") // e.g., 'pending', 'sent', 'failed'
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Attendance {
+  id            String    @id @default(uuid())
+  teacherId     String
+  teacher       Teacher   @relation(fields: [teacherId], references: [id])
+  classId       String
+  class         Class     @relation(fields: [classId], references: [id])
+  date          DateTime
+  records       AttendanceRecord[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([date, classId])
+}
+
+model AttendanceRecord {
+  id            String    @id @default(uuid())
+  attendanceId  String
+  attendance    Attendance @relation(fields: [attendanceId], references: [id])
+  studentId     String
+  student       Student   @relation(fields: [studentId], references: [id])
+  status        String // 'P' for Present, 'A' for Absent
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([attendanceId, studentId])
+}
+
+model Announcement {
+  id            String    @id @default(uuid())
+  schoolId      String
+  school        School    @relation(fields: [schoolId], references: [id])
+  adminId       String? // Optional: if specific admin is tracked
+  admin         SchoolAdmin? @relation(fields: [adminId], references: [id])
+  title         String?
+  content       String
+  sentToNumbers String[] // Array of whatsapp numbers message was sent to
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
