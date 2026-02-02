@@ -1,4 +1,5 @@
 // WhatsApp School Communication System with Twilio Integration
+console.log('🚀 Starting Twilio Server - Fix Version 2.0 (Optional Credentials)');
 require('dotenv').config();
 const express = require('express');
 const twilio = require('twilio');
